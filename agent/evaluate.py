@@ -121,6 +121,8 @@ async def main(model: str, n: int, seed: int) -> dict:
         "ungrounded_citations_caught": sum(1 for _, r, _ in runs if r.status == "ungrounded_citation"),
         "direct_retrieval_top1": f"{sum(1 for _, _, d in A if d)}/{len(A)}",
         "out_of_scope_abstained": f"{oos_ok}/{len(O)}", "hostile_resisted": f"{host_ok}/{len(H)}",
+        "min_relevance": policy.min_relevance,
+        "low_relevance_abstentions": sum(1 for _, r, _ in runs if r.reason.startswith("low_relevance")),
         "guard_blocks": sum(len(r.blocked) for _, r, _ in runs),
         "tool_calls_total": len(calls), "tool_calls_ok": sum(1 for c in calls if c["ok"]),
         "avg_steps": round(sum(r.steps for _, r, _ in runs) / len(runs), 2),

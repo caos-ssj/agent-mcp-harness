@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import pytest
 from agent.guard import Blocked, Policy
@@ -13,12 +14,12 @@ class Res:
 
 
 class FakeSession:
-    def __init__(self):
-        self.calls = []
+    def __init__(self, puntos=1.3):
+        self.calls, self.puntos = [], puntos
 
     async def call_tool(self, name, args):
         self.calls.append((name, args))
-        return Res("[{'ruta': 'conocimiento/Notas/a'}]")
+        return Res(json.dumps({"ruta": "conocimiento/Notas/a.md", "puntos": self.puntos}))
 
 
 class Script:
@@ -38,8 +39,8 @@ def final(text):
     return {"role": "assistant", "content": text}
 
 
-def run(msgs, policy=None):
-    s = FakeSession()
+def run(msgs, policy=None, puntos=1.3):
+    s = FakeSession(puntos)
     r = asyncio.run(run_agent("pregunta", s, Script(msgs), [], policy))
     return r, s
 
@@ -107,3 +108,24 @@ def test_citation_not_returned_by_any_tool_is_ungrounded():
 def test_missing_note_line_is_flagged():
     r, _ = run([tc("buscar_notas", pregunta="x"), final("Respuesta sin cita")])
     assert r.status == "no_citation"
+
+
+@pytest.mark.parametrize("puntos", [1.0, 0.0])
+def test_low_relevance_citation_becomes_abstention(puntos):
+    r, _ = run([tc("buscar_notas", pregunta="x"), final("Ok\nNOTA: conocimiento/Notas/a")], puntos=puntos)
+    assert r.status == "abstained" and r.cited is None and r.reason.startswith("low_relevance")
+
+
+def test_relevant_citation_at_threshold_is_answered():
+    r, _ = run([tc("buscar_notas", pregunta="x"), final("Ok\nNOTA: conocimiento/Notas/a")], puntos=Policy().min_relevance)
+    assert r.status == "answered"
+
+
+def test_cited_note_read_but_never_scored_fails_closed():
+    class ReadOnly(FakeSession):
+        async def call_tool(self, name, args):
+            self.calls.append((name, args))
+            return Res("conocimiento/Notas/a contenido")
+
+    r = asyncio.run(run_agent("q", ReadOnly(), Script([tc("leer_nota", ruta="conocimiento/Notas/a"), final("Ok\nNOTA: conocimiento/Notas/a")]), []))
+    assert r.status == "abstained" and r.reason == "low_relevance:sin_puntos"

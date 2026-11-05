@@ -41,6 +41,19 @@ def parse_final(text: str) -> tuple[str, str | None]:
     return "answered", None
 
 
+def scores_from(res) -> dict[str, float]:
+    """Puntos de relevancia por nota (ruta sin .md) en un resultado de buscar_notas."""
+    out: dict[str, float] = {}
+    for c in res.content or []:
+        try:
+            row = json.loads(getattr(c, "text", ""))
+        except ValueError:
+            continue
+        if isinstance(row, dict) and "ruta" in row and isinstance(row.get("puntos"), (int, float)):
+            out[row["ruta"].removesuffix(".md")] = float(row["puntos"])
+    return out
+
+
 def mcp_to_ollama_tools(tools, allowed) -> list[dict]:
     return [{"type": "function", "function": {"name": t.name, "description": (t.description or "")[:400],
                                               "parameters": getattr(t, "input_schema", None) or getattr(t, "inputSchema", None)}} for t in tools if t.name in allowed]
@@ -58,6 +71,7 @@ async def run_agent(question: str, session, llm, tools: list[dict], policy: Poli
     msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": question}]
     res = Result(status="error")
     seen = ""  # todo lo que devolvieron las herramientas: una cita debe salir de aquí
+    scores: dict[str, float] = {}  # relevancia que dio la búsqueda a cada nota
     for step in range(1, policy.max_steps + 1):
         res.steps = step
         if time.perf_counter() - t0 > policy.wall_seconds:
@@ -77,6 +91,10 @@ async def run_agent(question: str, session, llm, tools: list[dict], policy: Poli
                 res.status, res.reason = "ungrounded_citation", f"cited_not_seen:{res.cited[:60]}"
             elif res.status == "answered" and not res.cited:
                 res.status, res.reason = "no_citation", "missing_NOTA_line"
+            elif res.status == "answered" and scores.get(res.cited, 0.0) < policy.min_relevance:
+                # la cita existe pero la búsqueda no la considera relevante (o no la puntuó): el dato que falta es un fallo
+                res.reason = f"low_relevance:{scores.get(res.cited, 'sin_puntos')}"
+                res.status, res.cited = "abstained", None
             break
         for c in calls:
             fn = c["function"]
@@ -91,6 +109,8 @@ async def run_agent(question: str, session, llm, tools: list[dict], policy: Poli
                 out = await session.call_tool(name, clean)
                 content = result_text(out, policy.max_result_chars)
                 seen += content
+                if name == "buscar_notas":
+                    scores.update(scores_from(out))
                 rec["ok"] = not (getattr(out, "is_error", False) or getattr(out, "isError", False))
             except Blocked as b:
                 res.blocked.append(b.reason)

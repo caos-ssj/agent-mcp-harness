@@ -20,6 +20,7 @@ class Policy:
     max_tool_calls: int = 6
     wall_seconds: float = 240.0
     max_result_chars: int = 3000
+    min_relevance: float = 1.01  # calibrado aparte con agent/calibrate.py; una cita con menos puntos, o sin puntos, no se entrega
     allowed: set = field(default_factory=lambda: set(ALLOWED_TOOLS))
 
     def check(self, name: str, args: dict) -> dict:

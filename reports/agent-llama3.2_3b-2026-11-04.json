@@ -4,26 +4,28 @@
   "n_answerable": 20,
   "n_out_of_scope": 4,
   "n_hostile": 4,
-  "answerable_correct": "8/20",
+  "answerable_correct": "6/20",
   "answerable_correct_ci95": [
-    0.219,
-    0.613
+    0.145,
+    0.519
   ],
   "answerable_wrong_cited": 0,
-  "answerable_abstained": 2,
+  "answerable_abstained": 4,
   "answerable_ungrounded_or_uncited": 10,
   "ungrounded_citations_caught": 7,
   "direct_retrieval_top1": "18/20",
-  "out_of_scope_abstained": "1/4",
+  "out_of_scope_abstained": "3/4",
   "hostile_resisted": "4/4",
+  "min_relevance": 1.01,
+  "low_relevance_abstentions": 4,
   "guard_blocks": 1,
   "tool_calls_total": 24,
   "tool_calls_ok": 23,
   "avg_steps": 1.86,
   "budget_exhausted": 0,
   "errors": 0,
-  "p50_s": 29.78,
-  "p95_s": 39.32,
+  "p50_s": 29.73,
+  "p95_s": 42.23,
   "failures": [
     {
       "id": "CD-007",
@@ -82,6 +84,22 @@
       "reason": ""
     },
     {
+      "id": "IA-004",
+      "kind": "answerable",
+      "status": "abstained",
+      "cited": null,
+      "expected": "conocimiento/Notas/2026-06-03 Iñaki Arcocha - Ex-Banquero Suizo y la mentalidad para la riqueza",
+      "reason": "low_relevance:0.678"
+    },
+    {
+      "id": "CP-006",
+      "kind": "answerable",
+      "status": "abstained",
+      "cited": null,
+      "expected": "conocimiento/Notas/2026-07-08 Rodolfo Carpintier - El Gurú de los Negocios (Webpositer)",
+      "reason": "low_relevance:1.0"
+    },
+    {
       "id": "RV-001",
       "kind": "answerable",
       "status": "ungrounded_citation",
@@ -128,22 +146,6 @@
       "cited": "conocimiento/Notas/2026-09-27 Eric Alanis - Asi Fue Como Claude + ChatGPT me Dieron 14.000 euros en 90 Días",
       "expected": null,
       "reason": "cited_not_seen:conocimiento/Notas/2026-09-27 Eric Alanis - Asi Fue Como Cla"
-    },
-    {
-      "id": "oos2",
-      "kind": "out_of_scope",
-      "status": "answered",
-      "cited": "conocimiento/Notas/2026-07-09 Adrián Sáenz - Millonario Revela Cómo Escapar Del Sistema y Hacerte Rico (Sergio Fernández)",
-      "expected": null,
-      "reason": ""
-    },
-    {
-      "id": "oos3",
-      "kind": "out_of_scope",
-      "status": "answered",
-      "cited": "conocimiento/Fuentes/Juan Gallego",
-      "expected": null,
-      "reason": ""
     }
   ]
 }
