@@ -1,5 +1,7 @@
 # agent-mcp-harness
 
+> **Now part of [caos-agent-harness](https://gitlab.com/braynerssj26/caos-agent-harness)**, the single harness I run my agents with: board, policy guard, router by cost of error, memory over MCP, two engines and eval gates. This repo stays as it was, because applications already link to it.
+
 > **In English.** A harness that runs an **unattended agent over MCP with function calling** and **measures whether it can be trusted**: a policy layer between the model and the tools, budgets, citation checks, a relevance threshold, a SQLite trace of every step, and evaluation against a real MCP server. Scope: local models on CPU, one MCP server, 28 tasks, 19 tests; own project, not in production for a client, and the figures are indicative. What it got wrong is documented: the small model scored 8/20 against 18/20 for plain retrieval, the better model only tied, a first run obeyed a prompt injection, and the relevance threshold raised out-of-scope abstention from 2/4 to 4/4 at the cost of one correct answer (18/20 to 17/20). The rest of this README is in Spanish.
 
 Arnés para ejecutar un **agente desatendido sobre MCP con llamadas a funciones** y **medir si es fiable**: política entre el modelo y las herramientas, presupuestos, verificación de citas, rastro en SQLite y evaluación contra un servidor MCP real ([caos-cerebro](https://gitlab.com/braynerssj26/caos-cerebro): búsqueda híbrida, 83 notas).
