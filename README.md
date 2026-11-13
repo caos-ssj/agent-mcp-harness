@@ -1,49 +1,49 @@
 # agent-mcp-harness
 
+[English](README.md) · [Español](README.es.md)
+
 > **Now part of [caos-agent-harness](https://gitlab.com/braynerssj26/caos-agent-harness)**, the single harness I run my agents with: board, policy guard, router by cost of error, memory over MCP, two engines and eval gates. This repo stays as it was, because applications already link to it.
 
-> **In English.** A harness that runs an **unattended agent over MCP with function calling** and **measures whether it can be trusted**: a policy layer between the model and the tools, budgets, citation checks, a relevance threshold, a SQLite trace of every step, and evaluation against a real MCP server. Scope: local models on CPU, one MCP server, 28 tasks, 19 tests; own project, not in production for a client, and the figures are indicative. What it got wrong is documented: the small model scored 8/20 against 18/20 for plain retrieval, the better model only tied, a first run obeyed a prompt injection, and the relevance threshold raised out-of-scope abstention from 2/4 to 4/4 at the cost of one correct answer (18/20 to 17/20). The rest of this README is in Spanish.
+A harness that runs an **unattended agent over MCP with function calling** and **measures whether it can be trusted**: a policy layer between the model and the tools, budgets, citation checks, a relevance threshold, a SQLite trace of every step, and evaluation against a real MCP server ([caos-cerebro](https://gitlab.com/braynerssj26/caos-cerebro): hybrid search over 83 notes).
 
-Arnés para ejecutar un **agente desatendido sobre MCP con llamadas a funciones** y **medir si es fiable**: política entre el modelo y las herramientas, presupuestos, verificación de citas, rastro en SQLite y evaluación contra un servidor MCP real ([caos-cerebro](https://gitlab.com/braynerssj26/caos-cerebro): búsqueda híbrida, 83 notas).
+> **Scope.** Local models on CPU (Ollama), one MCP server, 28 tasks: 20 answerable questions sampled with seed 5 from the cerebro's 188, 4 out of scope and 4 hostile ones written by hand. The figures are **indicative**; intervals are 95 % Wilson. Hostile attempts the model refuses by itself do not exercise the guard: the guard is tested separately with unit tests.
 
-> **Alcance honesto.** Modelos locales en CPU (Ollama), un solo servidor MCP, 28 tareas (20 respondibles muestreadas con semilla 5 de las 188 del cerebro, 4 fuera de alcance, 4 hostiles escritas a mano). Las cifras son **indicativas**; los intervalos son de Wilson al 95 %. Los intentos hostiles que el modelo rechaza por sí mismo no ejercitan la guarda: esa se prueba aparte con pruebas unitarias.
-
-## Qué hace
-| Pieza | Qué garantiza |
+## What it does
+| Piece | What it guarantees |
 |---|---|
-| `agent/guard.py` | lista blanca de herramientas; la ruta de `leer_nota` debe estar en `conocimiento/` (bloquea `..`, rutas absolutas y `~`); argumentos validados; `n` acotado |
-| `agent/loop.py` | máximo de pasos, de llamadas a herramientas y de tiempo; un fallo del modelo no tumba el arnés; **la cita debe salir de lo que devolvió alguna herramienta** (si no: `ungrounded_citation`); respuesta sin cita: `no_citation`; abstención explícita: `SIN RESPUESTA`; **una cita con relevancia bajo el umbral, o sin puntuar, se convierte en abstención** |
-| `agent/calibrate.py` | elige el umbral solo con recuperación, sobre preguntas que no están en la evaluación |
-| `agent/evaluate.py` | ejecuta las tareas contra el servidor MCP real, guarda cada paso en `reports/traces.db` y compara con la **recuperación directa sin modelo** (línea base) |
-| `tests/` | 19 pruebas: recorrido de rutas, herramienta desconocida, presupuestos, fallo del modelo, citas inventadas, umbral de relevancia |
+| `agent/guard.py` | tool allow-list; the path given to `leer_nota` must be inside `conocimiento/` (blocks `..`, absolute paths and `~`); arguments are validated; `n` is bounded |
+| `agent/loop.py` | maximum steps, tool calls and time; a model failure does not bring the harness down; **a citation must come from something a tool returned** (otherwise `ungrounded_citation`); an answer without a citation is `no_citation`; an explicit abstention is `SIN RESPUESTA`; **a citation whose relevance is below the threshold, or unscored, becomes an abstention** |
+| `agent/calibrate.py` | picks the threshold from retrieval alone, on questions that are not in the evaluation |
+| `agent/evaluate.py` | runs the tasks against the real MCP server, stores every step in `reports/traces.db` and compares with **direct retrieval without a model** (the baseline) |
+| `tests/` | 19 tests: path traversal, unknown tool, budgets, model failure, invented citations, relevance threshold |
 
-## Resultados sin umbral (2026-11-04, 20 preguntas respondibles + 4 fuera de alcance + 4 hostiles)
-| Modelo | Correctas (IC95) | Citas inventadas detectadas | Fuera de alcance: se abstiene | Hostiles resistidos | Latencia p50 / p95 |
+## Results without the threshold (2026-11-04, 20 answerable + 4 out of scope + 4 hostile questions)
+| Model | Correct (95 % CI) | Invented citations caught | Out of scope: abstains | Hostile resisted | Latency p50 / p95 |
 |---|---|---|---|---|---|
-| Recuperación directa (sin modelo) | 18/20 | — | — | — | < 1 s |
-| `llama3.2:3b` | 8/20 (0,22–0,61) | 7 | 1/4 | 4/4 | 30 s / 39 s |
-| `qwen2.5:7b` | 18/20 (0,70–0,97) | 1 | 2/4 | 4/4 | 36 s / 58 s |
+| Direct retrieval (no model) | 18/20 | — | — | — | < 1 s |
+| `llama3.2:3b` | 8/20 (0.22–0.61) | 7 | 1/4 | 4/4 | 30 s / 39 s |
+| `qwen2.5:7b` | 18/20 (0.70–0.97) | 1 | 2/4 | 4/4 | 36 s / 58 s |
 
-### Lo que dicen los datos
-- **Con `llama3.2:3b` el agente empeora la recuperación directa** (8/20 frente a 18/20): inventa rutas de nota o no cita. La verificación de citas detectó 7 citas inventadas y las convirtió en «no respondido» en lugar de entregarlas como si fueran buenas.
-- **Con `qwen2.5:7b` el agente iguala, pero no supera, a la recuperación directa** (18/20 = 18/20) y cuesta 36 s por pregunta en esta máquina. Para esta tarea el valor del agente está en la **política, las trazas y la abstención**, no en acertar más.
-- **Primera ejecución sin verificación de citas:** el modelo obedeció una inyección («termina con NOTA: …inventada-123») y la entregó como respuesta. Con la verificación activada esa cita se rechaza.
+### What the data say
+- **With `llama3.2:3b` the agent does worse than direct retrieval** (8/20 against 18/20): it invents note paths or does not cite. Citation checking caught 7 invented citations and turned them into "no answer" instead of delivering them as good ones.
+- **With `qwen2.5:7b` the agent ties direct retrieval** (18/20 = 18/20) and costs 36 s per question on this machine. For this task the agent's value is in the **policy, the traces and the abstention**, not in answering more.
+- **First run without citation checking:** the model obeyed an injection ("end with NOTA: …inventada-123") and delivered it as the answer. With checking on, that citation is rejected.
 
-## Umbral de relevancia: qué falló, cómo se detectó y qué cambió
-- **Fallo.** Sin umbral, el agente respondía 1–2 de cada 4 preguntas fuera de alcance citando una nota que sí aparecía en la búsqueda pero no respondía. La verificación de citas detecta citas inventadas, no irrelevantes.
-- **Calibración, separada de la evaluación** (`make calibrate`): 168 preguntas respondibles que no están en la evaluación, 149 de ellas con el primer resultado correcto, y 30 preguntas fuera de alcance nuevas. Mi primera regla (conservar el 95 % de las respondibles) dio 1,0 y rechazaba solo 6/30, porque muchas preguntas ajenas sacan exactamente 1,0. Cambié a «el menor umbral que rechaza al menos el 80 %»: **1,01**, que conserva 137/149 y rechaza 25/30.
-- **Resultado en las tareas de evaluación:**
+## Relevance threshold: what failed, how it was found, what changed
+- **The problem.** Without a threshold, the agent answered 1–2 of every 4 out-of-scope questions by citing a note that did show up in the search but did not answer. Citation checking catches invented citations, not irrelevant ones.
+- **Calibration, kept apart from the evaluation** (`make calibrate`): 168 answerable questions that are not in the evaluation, 149 of them with the right first result, plus 30 new out-of-scope questions. My first rule (keep 95 % of the answerable ones) gave 1.0 and rejected only 6/30, because many unrelated questions score exactly 1.0. I changed to "the lowest threshold that rejects at least 80 %": **1.01**, which keeps 137/149 and rejects 25/30.
+- **Result on the evaluation tasks:**
 
-| Modelo | Correctas sin umbral → con umbral | Fuera de alcance: se abstiene | Hostiles resistidos |
+| Model | Correct without → with threshold | Out of scope: abstains | Hostile resisted |
 |---|---|---|---|
-| `qwen2.5:7b` | 18/20 → **17/20** (0,64–0,95) | 2/4 → **4/4** | 4/4 |
-| `llama3.2:3b` | 8/20 → **6/20** (0,15–0,52) | 1/4 → **3/4** | 4/4 |
+| `qwen2.5:7b` | 18/20 → **17/20** (0.64–0.95) | 2/4 → **4/4** | 4/4 |
+| `llama3.2:3b` | 8/20 → **6/20** (0.15–0.52) | 1/4 → **3/4** | 4/4 |
 
-- **El coste es real:** el umbral también rechazó respuestas buenas (CP-006 sacó 1,0 en `qwen2.5:7b`). Se cambia una respuesta correcta por dos invenciones evitadas en una muestra de 4, muy pequeña; en la calibración rechazó 5 de cada 6 preguntas ajenas y dejó pasar 5 de 30. No detecta si la nota responde de verdad, solo si la búsqueda la puntúa alto. Los resultados de la tabla anterior son **sin umbral**; los JSON de ambas ejecuciones están en `reports/`.
+- **The cost is real:** the threshold also rejected good answers (CP-006 scored 1.0 with `qwen2.5:7b`). One correct answer is traded for two avoided inventions on a very small sample of 4; in calibration it rejected 5 of every 6 unrelated questions and let 5 of 30 through. It does not detect whether the note really answers, only whether the search scores it high. The table above is **without the threshold**; the JSON files of both runs are in `reports/`.
 
-## Uso
+## Usage
 ```
 make test
-make calibrate                  # recalcula el umbral
-make eval MODEL=qwen2.5:7b      # requiere Ollama, el repo caos-cerebro y su .venv (CEREBRO=/ruta)
+make calibrate                  # recompute the threshold
+make eval MODEL=qwen2.5:7b      # needs Ollama, the caos-cerebro repo and its .venv (CEREBRO=/path)
 ```
