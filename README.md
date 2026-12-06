@@ -1,8 +1,14 @@
-# agent-mcp-harness
+# agent-mcp-harness · [English](README.md) · [Español](README.es.md)
 
-[English](README.md) · [Español](README.es.md)
+> **Now part of [CAOS Agent Harness](https://gitlab.com/braynerssj26/caos-agent-harness/-/tree/main/caos_harness/policy).** This repository remains available for existing links.
 
-> **Now part of [caos-agent-harness](https://gitlab.com/braynerssj26/caos-agent-harness)**, the single harness I run my agents with: board, policy guard, router by cost of error, memory over MCP, two engines and eval gates. This repo stays as it was, because applications already link to it.
+AI QA & Agent Evaluation Engineer — part of Proyecto CAOS (personal projects and demos, not client deployments).
+
+An evaluation and policy harness for MCP agents.
+
+## Links
+
+[Portfolio](https://yqx.dnx.mybluehost.me/portfolio/) · [Email](mailto:braynerssj26@gmail.com) · [WhatsApp](https://wa.me/573219253256) · [LinkedIn](https://www.linkedin.com/in/brayner-jaime/) · [GitLab](https://gitlab.com/braynerssj26/agent-mcp-harness)
 
 A harness that runs an **unattended agent over MCP with function calling** and **measures whether it can be trusted**: a policy layer between the model and the tools, budgets, citation checks, a relevance threshold, a SQLite trace of every step, and evaluation against a real MCP server ([caos-cerebro](https://gitlab.com/braynerssj26/caos-cerebro): hybrid search over 83 notes).
 
@@ -47,3 +53,7 @@ make test
 make calibrate                  # recompute the threshold
 make eval MODEL=qwen2.5:7b      # needs Ollama, the caos-cerebro repo and its .venv (CEREBRO=/path)
 ```
+
+---
+
+*Personal project; test data; not a client deployment.*

@@ -1,4 +1,14 @@
-# agent-mcp-harness (español)
+# agent-mcp-harness · [English](README.md) · [Español](README.es.md)
+
+> **Ahora forma parte de [CAOS Agent Harness](https://gitlab.com/braynerssj26/caos-agent-harness/-/tree/main/caos_harness/policy).** Este repositorio permanece disponible para los enlaces existentes.
+
+AI QA & Agent Evaluation Engineer — parte de Proyecto CAOS (proyectos personales y demos, no despliegues de clientes).
+
+Un entorno de evaluación y políticas para agentes MCP.
+
+## Links
+
+[Portfolio](https://yqx.dnx.mybluehost.me/portfolio/) · [Email](mailto:braynerssj26@gmail.com) · [WhatsApp](https://wa.me/573219253256) · [LinkedIn](https://www.linkedin.com/in/brayner-jaime/) · [GitLab](https://gitlab.com/braynerssj26/agent-mcp-harness)
 
 [English](README.md) · Español
 
@@ -49,3 +59,7 @@ make test
 make calibrate                  # recalcula el umbral
 make eval MODEL=qwen2.5:7b      # requiere Ollama, el repo caos-cerebro y su .venv (CEREBRO=/ruta)
 ```
+
+---
+
+*Personal project; test data; not a client deployment.*
